@@ -2,13 +2,9 @@ import express from "express";
 import { checkSchema, validationResult } from "express-validator";
 import { commentInputSchema } from "../schemas/inputSchema/commentSchema.mjs";
 import mongoose from "mongoose";
-import {
-  Comment,
-  Dislike,
-  Like,
-} from "../schemas/mongooseSchema/postReactionSchema.mjs";
+import { Comment } from "../schemas/mongooseSchema/postReactionSchema.mjs";
 import { Post } from "../schemas/mongooseSchema/postSchema.mjs";
-import { isUserLoggedIn } from "../controllers/verifySession.mjs";
+import { isAdmin, isUserLoggedIn } from "../controllers/verifySession.mjs";
 // import { reportInputSchema } from "../schemas/inputSchema/reportSchema.mjs";
 // import { CommentReport } from "../schemas/mongooseSchema/repostSchema.mjs";
 
@@ -28,7 +24,7 @@ router.post(
     if (!mongoose.isValidObjectId(postId))
       return res.status(401).send({ err: "invalid post id" });
 
-    const commenter = req.session?.passport?.user?.user._id;
+    const commenter = req.session?.passport?.user?.user.username;
     const comment = new Comment({
       postId,
       message,
@@ -37,6 +33,11 @@ router.post(
 
     try {
       const newComment = await comment.save();
+      await Post.findByIdAndUpdate(postId, {
+        $inc: {
+          commentCount: 1,
+        },
+      });
       return res.status(200).send(newComment);
     } catch (err) {
       return res.status(500).send({ err: "something went wrong" });
@@ -69,7 +70,7 @@ router.patch(
   async (req, res) => {
     const {
       params: { id },
-      body: { message, postId }, // on attach the postId and commenter on the body
+      body: { message }, // on attach the postId and commenter on the body
     } = req;
     if (!mongoose.isValidObjectId(id))
       return res.status(401).send({ err: "invalid comment id" });
@@ -103,7 +104,7 @@ router.patch(
     try {
       const theComment = await Comment.findOne({ _id: id });
       if (!theComment) return res.status(404).send({ err: "not found" });
-      if (!theComment.commenter == req.session?.passport?.user?._id)
+      if (theComment.commenter != req.session?.passport?.user?.user.username)
         return res.status(401).send({ err: "Cannot edit someones comment" });
       const updatedComment = await Comment.findOneAndUpdate(
         { _id: id },
@@ -112,7 +113,7 @@ router.patch(
             message,
           },
         },
-      );
+      ).select("message");
       if (!updatedComment)
         return res.status(404).send({ err: "unable to update the comment" });
       const commentInDb = await Comment.findOne({ _id: id });
@@ -158,10 +159,25 @@ router.delete("/comment/:id", isUserLoggedIn, async (req, res) => {
   try {
     const theComment = await Comment.findById(id);
     if (!theComment) return res.status(404).send({ err: " comment not found" });
-    if (theComment.commenter != req.session?.passport?.user?._id)
+    if (
+      theComment.commenter != req.session?.passport?.user?.user.username &&
+      req.session.passport.user.type != "admin"
+    )
       return res.status(401).send({ err: "cannot delete someone's posts" });
+    const thePost = await Post.findById(theComment.postId);
+    if (!thePost) return res.status(401).send({ err: "something went wrong" });
     const deletedComment = await Comment.findOneAndDelete({ _id: id });
-    return res.status(200).send(deletedComment);
+
+    try {
+      await Post.findByIdAndUpdate(theComment.postId, {
+        $inc: {
+          commentCount: -1,
+        },
+      });
+      return res.status(200).send(deletedComment);
+    } catch (err) {
+      return res.status(200).send({ err: err.message });
+    }
   } catch (err) {
     return res.status(500).send({ err: String(err) });
   }
@@ -172,7 +188,7 @@ router.get("/comment", async (req, res) => {
   const {
     body: { postId },
   } = req;
-  if (String(postId).length < 30)
+  if (!mongoose.isValidObjectId(postId))
     return res.status(401).send({ err: "invalid post id" });
   try {
     const comments = await Comment.find({ postId });
@@ -371,7 +387,15 @@ router.post("/dislike", isUserLoggedIn, async (req, res) => {
     return res.status(400).send({ err: err.message });
   }
 });
-// report comment
+//get all comment
+router.get("/allComments", isAdmin, async (req, res) => {
+  try {
+    const comments = await Comment.find({});
+    return res.status(200).send(comments);
+  } catch (err) {
+    return res.status(500).send({ err: err.message });
+  }
+});
 
 //next test reports end point for comments
 // implement report for post

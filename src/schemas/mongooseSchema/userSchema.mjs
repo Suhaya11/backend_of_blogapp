@@ -10,6 +10,7 @@ export const userSchema = new mongoose.Schema(
     password: {
       type: mongoose.Schema.Types.String,
       required: true,
+      select: false,
     },
     email: {
       type: mongoose.Schema.Types.String,
@@ -17,11 +18,7 @@ export const userSchema = new mongoose.Schema(
       required: true,
     },
 
-    postingId: {
-      type: mongoose.Schema.Types.String,
-      required: true,
-      unique: true,
-    },
+    notifications: [{ type: mongoose.Schema.Types.ObjectId, unique: true }],
   },
   { timestamps: true, autoIndex: true, cleanIndexes: true },
 );

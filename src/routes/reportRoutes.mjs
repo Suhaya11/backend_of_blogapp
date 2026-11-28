@@ -17,13 +17,13 @@ router.get("/", isAdmin, async (req, res) => {
   const postReports = await postReport.find({});
   return res.status(200).send({ commentReports, postReports });
 });
-
+//report comment
 router.post(
   "/comment",
   isUserLoggedIn,
   checkSchema(reportInputSchema),
   async (req, res) => {
-    const reporter = req.session.passport.user.user._id;
+    const reporter = req.session.passport.user.user.username;
     const {
       body: { commentId, reason },
     } = req;
@@ -67,22 +67,20 @@ router.post(
     }
   },
 );
-// dlete report of comment
+// delete report of comment
 router.delete("/comment/:id", isUserLoggedIn, async (req, res) => {
   const {
     params: { id },
   } = req;
   if (!mongoose.isValidObjectId(id))
     return res.status(401).send({ err: "invalid Id" });
-  const reporter = req.session.passport.user.user._id;
+  const reporter = req.session.passport.user.user.username;
   try {
     const theReport = await CommentReport.findById(id);
     if (!theReport) return res.status(404).send({ err: "report not found" });
     if (theReport.reporter != reporter)
       return res.status(401).send({
         err: "Cannot delete someone's report",
-        reporter,
-        theId: theReport.reporter || "null",
       });
     await CommentReport.findByIdAndDelete(id);
     return res.status(200).send({
@@ -108,7 +106,7 @@ router.post(
   isUserLoggedIn,
   checkSchema(reportInputSchema),
   async (req, res) => {
-    const reporter = req.session.passport.user.user._id;
+    const reporter = req.session.passport.user.user.username;
     const {
       body: { postId, reason },
     } = req;
@@ -154,14 +152,14 @@ router.post(
     }
   },
 );
-// dlete report of post
+// delete report of post
 router.delete("/post/:id", isUserLoggedIn, async (req, res) => {
   const {
     params: { id },
   } = req;
   if (!mongoose.isValidObjectId(id))
     return res.status(401).send({ err: "invalid Id" });
-  const reporter = req.session.passport.user.user._id;
+  const reporter = req.session.passport.user.user.username;
   try {
     const theReport = await postReport.findById(id);
     if (!theReport) return res.status(404).send({ err: "report not found" });
@@ -186,7 +184,7 @@ router.get("/post", isAdmin, async (req, res) => {
     const postReports = await postReport.find({});
     return res.status(200).send(postReports);
   } catch (err) {
-    return res.status(500).send({ err });
+    return res.status(500).send({ err: err.message });
   }
 });
 
@@ -218,7 +216,7 @@ router.patch("/review/:id", isAdmin, async (req, res) => {
         const updatedReport = await CommentReport.findById(id);
 
         const originalComment = await Comment.findById(
-          findPostReport.commentId,
+          findCommentReport.commentId,
         );
         return res
           .status(200)
@@ -258,7 +256,7 @@ router.patch("/review/:id", isAdmin, async (req, res) => {
         try {
           const updatedReport = await CommentReport.findById(id);
           const originalComment = await Comment.findById(
-            findPostReport.commentId,
+            findCommentReport.commentId,
           );
           await Comment.findByIdAndUpdate(updatedReport.postId, {
             $set: {
@@ -305,5 +303,20 @@ router.patch("/review/:id", isAdmin, async (req, res) => {
       return res.status(500).send({ err: err.message });
     }
   } else return res.status(401).send({ err: "invalid command" });
+});
+
+// get my reports
+router.get("/myReports", isUserLoggedIn, async (req, res) => {
+  try {
+    const postReports = await postReport.find({
+      reporter: req.session.passport.user.user.username,
+    });
+    const commentReports = await CommentReport.find({
+      reporter: req.session.passport.user.user.username,
+    });
+    return res.status(200).send({ postReports, commentReports });
+  } catch (err) {
+    return res.status(500).send({ err: err.message });
+  }
 });
 export default router;

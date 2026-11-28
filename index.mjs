@@ -1,4 +1,5 @@
 import "dotenv/config";
+import cors from "cors";
 import express from "express";
 import mongoose from "mongoose";
 import usersRouter from "./src/routes/usersRoutes.mjs";
@@ -10,12 +11,12 @@ import postRouter from "./src/routes/postRoutes.mjs";
 import reactionRoute from "./src/routes/reactionRoutes.mjs";
 import reportRouter from "./src/routes/reportRoutes.mjs";
 import adminRoute from "./src/routes/adminRoute.mjs";
-import { Admin } from "./src/schemas/mongooseSchema/adminSchema.mjs";
-import bcrypt from "bcrypt";
+import notificationRoute from "./src/routes/notificationRoute.mjs";
 import { initializeAdmin } from "./src/controllers/initializeAdmin.mjs";
 const PORT = process.env.PORT || 3002;
 
 const app = express();
+app.use(cors());
 app.use(cookieParser(process.env.COOKIEPARSER_SECRET));
 // app.use(
 //   session({
@@ -62,7 +63,8 @@ app.use("/api/yanargizo", adminRoute);
 app.use("/api/users", usersRouter);
 app.use("/api/posts", postRouter);
 app.use("/api/post/reaction", reactionRoute);
-app.use("/api/reports/", reportRouter);
+app.use("/api/reports", reportRouter);
+app.use("/api/notification", notificationRoute);
 app.get("/", (req, res) => {
   console.log(req.session);
   req.session.visited = true;

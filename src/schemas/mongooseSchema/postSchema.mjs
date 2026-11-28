@@ -14,13 +14,9 @@ const postSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.String,
       required: true,
     },
-    postId: {
-      type: mongoose.Schema.Types.String,
-      required: true,
-      unique: true,
-    },
     likes: [{ type: mongoose.Schema.Types.ObjectId }],
     dislikes: [{ type: mongoose.Schema.Types.ObjectId }],
+    commentCount: { type: Number, default: 0 },
   },
   {
     timestamps: true,

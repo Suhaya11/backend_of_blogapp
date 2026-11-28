@@ -38,7 +38,12 @@ passport.deserializeUser(async (obj, done) => {
 export default passport.use(
   new Strategy(async (username, password, done) => {
     try {
-      const findedUser = await User.findOne({ username });
+      const findedUser = await User.findOne({ username }).select(
+        "username password",
+      );
+      console.log(findedUser);
+      if (!findedUser) throw new Error("invalid credentials");
+      console.log(findedUser);
       if (!findedUser || !(await bcrypt.compare(password, findedUser.password)))
         throw new Error("invalid credentials");
       done(null, findedUser);

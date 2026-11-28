@@ -39,7 +39,7 @@ router.post("/adduser", checkSchema(AdduserSchema), async (req, res) => {
   }
 });
 // retrive single user api with id
-router.get("/:id", isUserLoggedIn, async (req, res) => {
+router.get("/singleuser/:id", isUserLoggedIn, async (req, res) => {
   const {
     params: { id },
   } = req;
@@ -64,7 +64,7 @@ router.post(
   passport.authenticate("local"),
   checkSchema(AdduserSchema),
   async (req, res) => {
-    console.log(req.session);
+    // console.log(req.session);
     const result = validationResult(req);
     if (!result.isEmpty())
       return res.status(400).send({ error: result.array().at(0).msg });
@@ -83,12 +83,18 @@ router.post(
   },
 );
 // edit user details
-router.patch("/edit/:id", isUserLoggedIn, async (req, res) => {
+router.patch("/edit", isUserLoggedIn, async (req, res) => {
   // console.log("this is the passport object", req.session.passport);
 
   const {
     body: { username, email, password },
-    params: { id },
+    session: {
+      passport: {
+        user: {
+          user: { _id: id },
+        },
+      },
+    },
   } = req;
   if (!mongoose.isValidObjectId(id))
     return res.status(401).send({ err: "invalid id" });
@@ -123,15 +129,23 @@ router.post("/logout", isUserLoggedIn, async (req, res) => {
 });
 
 // find user by username and password
-router.get("/user", checkSchema(AdduserSchema), async (req, res) => {
+router.get("/user", async (req, res) => {
   const {
     body: { email, username, password },
   } = req;
-  const result = validationResult(req);
-  if (!result.isEmpty()) return res.send({ err: result.array().at(0).errmsg });
-  const theUser = await User.findOne({ username, password });
-  if (!theUser) return res.sendStatus(404);
-  return res.send(theUser);
+  console.log("get user by username");
+
+  try {
+    console.log("trying");
+    const theUser = await User.findOne({ username });
+    console.log(theUser, "user");
+    if (!theUser || !(await bcrypt.compare(password, theUser.password)))
+      return res.sendStatus(404);
+    return res.status(200).send(theUser);
+  } catch (err) {
+    return res.status(500).send({ err: err.message });
+  }
+  console.log("at the end");
 });
 // delete user by admin
 router.delete("/user:id", isAdmin, async (req, res) => {

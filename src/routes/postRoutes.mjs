@@ -4,11 +4,7 @@ import { postSchema } from "../schemas/inputSchema/postSchema.mjs";
 import { Post } from "../schemas/mongooseSchema/postSchema.mjs";
 import mongoose from "mongoose";
 import { isUserLoggedIn } from "../controllers/verifySession.mjs";
-import {
-  Comment,
-  Dislike,
-  Like,
-} from "../schemas/mongooseSchema/postReactionSchema.mjs";
+import { Comment } from "../schemas/mongooseSchema/postReactionSchema.mjs";
 
 const router = express.Router();
 
@@ -18,8 +14,8 @@ router.post("/", isUserLoggedIn, checkSchema(postSchema), async (req, res) => {
   const result = validationResult(req);
   if (!result.isEmpty())
     return res.status(401).send({ err: result.array().at(0).msg });
-  const poster = req.session?.passport?.user?.user._id;
-  const postId = crypto.randomUUID();
+  const poster = req.session?.passport?.user?.user.username;
+
   const {
     body: { title, body },
   } = req;
@@ -29,12 +25,15 @@ router.post("/", isUserLoggedIn, checkSchema(postSchema), async (req, res) => {
       title,
       body,
       poster,
-      postId,
+
       likes: [],
       dislikes: [],
     });
-    const savedPost = await addedPost.save();
-    res.status(204).send(savedPost);
+    await addedPost.save();
+    const savedPost = await Post.findById(addedPost._id).select(
+      "title body createdAt",
+    );
+    res.status(200).send(savedPost);
   } catch (err) {
     return res.status(401).send({ err: err });
   }
@@ -42,7 +41,7 @@ router.post("/", isUserLoggedIn, checkSchema(postSchema), async (req, res) => {
 // get all posts
 router.get("/", async (req, res) => {
   try {
-    const posts = await Post.find({});
+    const posts = await Post.find({}).select("title body poster createdAt");
     return res.status(200).send(posts);
   } catch (err) {
     return res.send({ err: err.message });
@@ -61,13 +60,10 @@ router.get("/find/:id", async (req, res) => {
   const thePost = await Post.findOne({ _id: id });
   if (!thePost) return res.status(404).send({ err: "not found" });
   try {
-    const comments = await Comment.find({ postId: thePost.postId });
-    const likes = (await Like.findAndCount({ postId: thePost.postId })) || 0;
-    const dislikes =
-      (await Dislike.findAndCount({ postId: thePost.postId })) || 0;
+    const comments = await Comment.find({ postId: thePost._id });
+    const post = { ...thePost._doc, comments };
     return res.status(200).send({
-      thePost,
-      reaction: { likes, comments, dislikes },
+      post,
     });
   } catch (err) {
     return res.status(500).send({ err: "something went wrong" });
@@ -77,7 +73,7 @@ router.get("/find/:id", async (req, res) => {
 router.get("/myPosts", isUserLoggedIn, async (req, res) => {
   try {
     const usersPosts = await Post.find({
-      poster: req?.session?.passport?.user?.user.postingId,
+      poster: req?.session?.passport?.user?.user.username,
     });
     return res.status(200).send(usersPosts);
   } catch (err) {
@@ -91,7 +87,6 @@ router.patch(
   isUserLoggedIn,
   checkSchema(postSchema),
   async (req, res) => {
-    isUserLoggedIn(req, res);
     const result = validationResult(req);
     if (!result.isEmpty())
       return res.status(400).send(result.array().at(0).msg);
@@ -99,9 +94,9 @@ router.patch(
       body: { title, body: postBody },
       params: { id },
     } = req;
-    const thePost = await Post.findOne({ postId: id });
+    const thePost = await Post.findById(id);
     if (!thePost) return res.status(404).send({ err: "not found" });
-    if (thePost.poster != req.session?.passport?.user?.user?.postingId)
+    if (thePost.poster != req.session?.passport?.user?.user?.username)
       return res.status(401).send({
         err: "cannot edit someones post",
       });
@@ -113,7 +108,7 @@ router.patch(
         },
       });
 
-      const updatedPost = await Post.findOne({ postId: id });
+      const updatedPost = await Post.findById(id);
       return res.status(200).send(updatedPost);
     } catch (err) {
       return res.status(400).send({ err: err.message });
@@ -127,11 +122,11 @@ router.delete("/:id", isUserLoggedIn, async (req, res) => {
   } = req;
   if (!mongoose.isValidObjectId(id))
     return res.status(401).send({ err: "invalid id" });
-  const thePost = await Post.findOne({ postId: id });
+  const thePost = await Post.findOne({ _id: id });
   if (!thePost) return res.status(404).send({ err: "not found" });
-  if (thePost.poster != req?.session?.passport?.user?.user._id)
+  if (thePost.poster != req?.session?.passport?.user?.user.username)
     return res.status(401).send({ err: "cannot delete someones post" });
-  const deletedPost = await Post.findOneAndDelete({ postId: id });
+  const deletedPost = await Post.findOneAndDelete({ _id: id });
   if (!deletedPost)
     return res.status(401).send({ err: "something went wrong" });
   return res.status(200).send(deletedPost);
