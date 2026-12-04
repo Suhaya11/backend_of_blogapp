@@ -377,10 +377,7 @@ responseBody = {
 
 # GET COMMENTS OF A PERTICULAR POST
 
-//get to /api/post/reaction/comment
-this needs
-
-// postId which is \_id of the post
+//get to /api/post/reaction/comment/post/:id where id is \_id of the post
 
 # ADD OR REMOVE LIKE
 

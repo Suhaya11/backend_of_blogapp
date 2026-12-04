@@ -3,7 +3,7 @@ import { Strategy } from "passport-local";
 import { User } from "../schemas/mongooseSchema/userSchema.mjs";
 import { Admin } from "../schemas/mongooseSchema/adminSchema.mjs";
 import bcrypt from "bcrypt";
-import fs from "fs/promises";
+
 passport.serializeUser(async (user, done) => {
   try {
     const type = user.constructor.modelName;
@@ -19,18 +19,21 @@ passport.deserializeUser(async (obj, done) => {
       const findedUser = await Admin.findById(obj.user._id);
       if (!findedUser) throw new Error("user not found !");
 
-      done(null, findedUser);
+      done(null, { type: "admin", user: { ...findedUser } });
     } catch (err) {
       done(err, null);
     }
   } else {
     try {
       // console.log("the id ", obj.user._id);
-      const findedUser = await User.findById(obj.user._id);
+      const findedUser = await User.findById(obj.user._id).select(
+        "username password",
+      );
       if (!findedUser) throw new Error("user not found !");
-
+      console.log(findedUser, "hhhhhh");
       done(null, findedUser);
     } catch (err) {
+      console.log("err", err);
       done(err, null);
     }
   }
@@ -41,13 +44,13 @@ export default passport.use(
       const findedUser = await User.findOne({ username }).select(
         "username password",
       );
-      console.log(findedUser);
+
       if (!findedUser) throw new Error("invalid credentials");
-      console.log(findedUser);
-      if (!findedUser || !(await bcrypt.compare(password, findedUser.password)))
+      if (!(await bcrypt.compare(password, findedUser.password)))
         throw new Error("invalid credentials");
       done(null, findedUser);
     } catch (err) {
+      console.log("eroor ", err);
       done(err, null);
     }
   }),

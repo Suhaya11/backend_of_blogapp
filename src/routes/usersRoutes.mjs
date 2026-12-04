@@ -62,18 +62,28 @@ router.get("/singleuser/:id", isUserLoggedIn, async (req, res) => {
 router.post(
   "/login",
   passport.authenticate("local"),
-  checkSchema(AdduserSchema),
+  // checkSchema(AdduserSchema),
   async (req, res) => {
     // console.log(req.session);
-    const result = validationResult(req);
-    if (!result.isEmpty())
-      return res.status(400).send({ error: result.array().at(0).msg });
+    // const result = validationResult(req);
+    // if (!result.isEmpty())
+    //   return res.status(400).send({ error: result.array().at(0).msg });
     const { username, password } = req.body;
 
     try {
-      const theUser = await User.findOne({ username });
-      if (!theUser || !(await bcrypt.compare(password, theUser.password)))
-        return res.status(404).send({ error: "invalid credentials" });
+      const theUser = await User.findOne({ username }).select(
+        "username password",
+      );
+      console.log(theUser);
+      const isPasswordCurrect = await bcrypt.compare(
+        password,
+        theUser.password,
+      );
+      console.log(isPasswordCurrect);
+      if (!theUser)
+        return res.send({ error: "invalid credentials" }).status(404);
+      if (!isPasswordCurrect)
+        return res.send({ error: "invalid credentials" }).status(404);
       // console.log("from usersroutes", req.session);
 
       return res.status(200).send(theUser);

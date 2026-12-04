@@ -31,17 +31,20 @@ router.post("/", isUserLoggedIn, checkSchema(postSchema), async (req, res) => {
     });
     await addedPost.save();
     const savedPost = await Post.findById(addedPost._id).select(
-      "title body createdAt",
+      "title body createdAt likes dislikes commentCount",
     );
     res.status(200).send(savedPost);
   } catch (err) {
-    return res.status(401).send({ err: err });
+    console.log(err);
+    return res.status(401).send({ err: err.message });
   }
 });
 // get all posts
 router.get("/", async (req, res) => {
   try {
-    const posts = await Post.find({}).select("title body poster createdAt");
+    const posts = await Post.find({}).select(
+      "title body poster createdAt likes dislikes commentCount",
+    );
     return res.status(200).send(posts);
   } catch (err) {
     return res.send({ err: err.message });

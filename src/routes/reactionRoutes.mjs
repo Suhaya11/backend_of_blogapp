@@ -184,9 +184,9 @@ router.delete("/comment/:id", isUserLoggedIn, async (req, res) => {
 });
 
 //get comment of a post
-router.get("/comment", async (req, res) => {
+router.get("/comment/post/:id", async (req, res) => {
   const {
-    body: { postId },
+    params: { id: postId },
   } = req;
   if (!mongoose.isValidObjectId(postId))
     return res.status(401).send({ err: "invalid post id" });
@@ -285,8 +285,8 @@ router.post("/like", isUserLoggedIn, async (req, res) => {
         },
       });
     }
-    const theUpdatedPost = await Post.findById(postId);
-    return res.status(200).send(theUpdatedPost);
+    const likes = await Post.findById(postId).select("likes dislikes");
+    return res.status(200).send(likes);
     // update the post
   } catch (err) {
     return res.status(400).send({ err: err.message });
@@ -380,8 +380,8 @@ router.post("/dislike", isUserLoggedIn, async (req, res) => {
         },
       });
     }
-    const theUpdatedPost = await Post.findById(postId);
-    return res.status(200).send(theUpdatedPost);
+    const dislikes = await Post.findById(postId).select("dislikes likes");
+    return res.status(200).send(dislikes);
     // update the post
   } catch (err) {
     return res.status(400).send({ err: err.message });
