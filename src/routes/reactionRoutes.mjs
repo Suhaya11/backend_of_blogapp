@@ -74,33 +74,7 @@ router.patch(
     } = req;
     if (!mongoose.isValidObjectId(id))
       return res.status(401).send({ err: "invalid comment id" });
-    // try {
-    //   const thePost = await Post.findById(postId);
-    //   if (!thePost)
-    //     return res.status(404).send({ err: "unable to find the Post" });
-    //   const updatedComments = thePost.comment.map((comment) => {
-    //     if (comment._id == id) {
-    //       comment.message = message;
-    //       return comment;
-    //     }
-    //     return comment;
-    //   });
-    //   try {
-    //     const oldPost = await Post.findByIdAndUpdate(postId, {
-    //       $set: {
-    //         comment: updatedComments,
-    //       },
-    //     });
-    //     const updatedPostWithComments = await Post.findById(postId);
-    //     return res
-    //       .status(200)
-    //       .send({ newPost: updatedPostWithComments, oldPost });
-    //   } catch (err) {
-    //     return res.status(200).send({ err: err.message });
-    //   }
-    // } catch (err) {
-    //   return;
-    // }
+
     try {
       const theComment = await Comment.findOne({ _id: id });
       if (!theComment) return res.status(404).send({ err: "not found" });
@@ -118,9 +92,7 @@ router.patch(
         return res.status(404).send({ err: "unable to update the comment" });
       const commentInDb = await Comment.findOne({ _id: id });
 
-      return res
-        .status(200)
-        .send({ newComment: commentInDb, oldComment: updatedComment });
+      return res.status(200).send(commentInDb);
     } catch (err) {
       return res.status(500).send({ err: "something went wrong" });
     }
@@ -136,26 +108,7 @@ router.delete("/comment/:id", isUserLoggedIn, async (req, res) => {
   //     return res.status(401).send({ err: "cannot delete someone's posts" });
   if (!mongoose.isValidObjectId(id))
     return res.status(401).send({ err: "invalid commentId id" });
-  // try {
-  //   const thePost = await Post.findById(postId);
-  //   if (!thePost) return res.status(404).send({ err: "comment not found" });
-  //   await Post.findByIdAndUpdate(postId, {
-  //     $set: {
-  //       comment: thePost.comment.map((comment) => {
-  //         if (comment._id != id) return comment;
-  //       }),
-  //     },
-  //   });
-  //   const updatedPost = await Post.findById(postId);
-  //   return res
-  //     .status(200)
-  //     .send({
-  //       updatedComment: updatedPost.comment,
-  //       oldComment: thePost.comment,
-  //     });
-  // } catch (err) {
-  //   return res.status(500).send({ err: err.message });
-  // }
+
   try {
     const theComment = await Comment.findById(id);
     if (!theComment) return res.status(404).send({ err: " comment not found" });

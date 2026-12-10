@@ -18,6 +18,23 @@ const notificationSchema = new mongoose.Schema(
       enum: ["single", "all"],
       default: "single",
     },
+    readedList: [{ type: mongoose.Schema.Types.ObjectId }],
+    readed: { type: Boolean, default: false },
+    about: {
+      subject: {
+        type: String,
+        enum: ["post", "comment"],
+      },
+      reportId: {
+        type: mongoose.Schema.Types.ObjectId,
+      },
+
+      action: {
+        type: String,
+        enum: ["pending", "deleted"],
+        default: "pending",
+      },
+    },
   },
   { timestamps: true, autoIndex: true, cleanIndexes: true },
 );

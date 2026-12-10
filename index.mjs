@@ -78,31 +78,24 @@ app.use("/api/reports", reportRouter);
 app.use("/api/notification", notificationRoute);
 app.get("/", (req, res) => {
   if (!req.session.cookie.path) {
-    console.log(req.session);
     req.session.visited = true;
   }
   return res.sendStatus(200);
 });
 app.get("/i", async (req, res) => {
-  console.log("from imndex ", req.session);
   if (
     !req.session?.passport?.user?.user._id ||
     !req.isAuthenticated() ||
     !mongoose.isValidObjectId(req.session?.passport?.user?.user?._id)
   ) {
-    console.log(
-      "  !req.session?.passport?.user?.user._id ||",
-      req.session?.passport?.user?.user._id,
-    );
-    console.log(" req.isAuthenticated() ", req.isAuthenticated());
-    console.log(
-      " mongoose.isValidObjectId(req.session?.passport?.user?.user?._id)",
-      mongoose.isValidObjectId(req.session?.passport?.user?.user?._id),
-    );
-    console.log(req.session);
-
     return res.status(200).json({ loggedIn: false });
   }
 
-  return res.status(200).json({ loggedIn: true });
+  return res
+    .status(200)
+    .json({
+      loggedIn: true,
+      userType: req.session.passport.user.type,
+      user: req.session.passport.user.user.username,
+    });
 });

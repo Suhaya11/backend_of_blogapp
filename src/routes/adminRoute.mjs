@@ -6,7 +6,9 @@ router.post(
   "/login",
   passport.authenticate("admin-local"),
   async (req, res) => {
-    return res.sendStatus(200);
+    return res.send({
+      user: req?.session?.passport?.user?.type,
+    });
   },
 );
 

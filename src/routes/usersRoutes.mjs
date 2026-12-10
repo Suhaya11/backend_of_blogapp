@@ -1,5 +1,9 @@
 import express, { json } from "express";
-import { User, userSchema } from "../schemas/mongooseSchema/userSchema.mjs";
+import {
+  User,
+  UsersArchive,
+  userSchema,
+} from "../schemas/mongooseSchema/userSchema.mjs";
 import { checkSchema, validationResult } from "express-validator";
 import { AdduserSchema } from "../schemas/inputSchema/userSchema.mjs";
 import mongoose from "mongoose";
@@ -10,9 +14,23 @@ import bcrypt from "bcrypt";
 const router = express.Router();
 
 router.get("/", isAdmin, async (req, res) => {
-  const theusers = await User.find();
+  try {
+    const theusers = await User.find();
 
-  return res.send(theusers);
+    return res.send(theusers);
+  } catch (err) {
+    return res.status(500).send({ err: err.message });
+  }
+});
+// get current user's info
+router.get("/me", isUserLoggedIn, async (req, res) => {
+  try {
+    const me = await User.findById(req.session.passport.user.user._id);
+    if (!me) return res.sendStatus(404);
+    return res.send(me);
+  } catch (err) {
+    return res.status(500).send({ err: err.message });
+  }
 });
 // Adding user api
 router.post("/adduser", checkSchema(AdduserSchema), async (req, res) => {
@@ -158,14 +176,27 @@ router.get("/user", async (req, res) => {
   console.log("at the end");
 });
 // delete user by admin
-router.delete("/user:id", isAdmin, async (req, res) => {
+router.delete("/user/:id", isAdmin, async (req, res) => {
   const {
     params: { id },
   } = req;
   try {
-    const user = await User.findByIdAndDelete(id);
-    if (!user) return res.status(404).send({ err: "User not found" });
-    return res.status(200).send({ res: "Succesfully deleted the user", user });
+    const user = await User.findById(id).select(
+      "username password email notification",
+    );
+    if (!user) return res.status(200).send({ err: "User not found" });
+    await User.findByIdAndDelete(id);
+
+    const newDeleteUser = new UsersArchive({
+      username: user.username,
+      password: user.password,
+      email: user.email,
+      notifications: user.notifications,
+    });
+    await newDeleteUser.save();
+    return res
+      .status(200)
+      .send({ res: "Succesfully deleted the user", newDeleteUser });
   } catch (err) {
     return res.status(500).send({ err: err.message });
   }

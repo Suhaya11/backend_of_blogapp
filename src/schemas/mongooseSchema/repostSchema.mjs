@@ -11,7 +11,7 @@ const commentReportSchema = new mongoose.Schema(
       required: true,
     },
     commentId: {
-      type: mongoose.Schema.Types.String,
+      type: mongoose.Schema.Types.ObjectId,
     },
     status: {
       type: mongoose.Schema.Types.String,

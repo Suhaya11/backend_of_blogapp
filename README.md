@@ -55,6 +55,11 @@ resposebody = {
 "\_\_v": 0
 }
 
+# GET CURENT USER'S INFORMATION
+
+get to /api/users/me
+user must be loggged in
+
 # 3. ADMIN LOGIN
 
 post to /api/yanargizo/login
@@ -348,16 +353,12 @@ this needs
 /api/post/reaction/comment/edit/6b09b608f2702be6939aad62
 requestBody = { "message":"hello this is the comment but updated"}
 responseBody = {
-"newComment": {
+{
 "\_id": "6b09b608f2702be6939aad62",
 "commenter": "sssss",
 "message": "hello this is the comment but updated ",
 "postId": "6b09ad7f6e24ed6e99a80a16",
 "\_\_v": 0
-},
-"oldComment": {
-"\_id": "6b09b608f2702be6939aad62",
-"message": "hello this is the comment"
 }
 }
 
@@ -758,6 +759,11 @@ responseBody = {
 get to /api/notification/
 
 now I'm going to test alll the implemented endpoints if anything is working I can now proceed to frontEnd part of the work
+
+# GET SINGLE NOTIFICATION
+
+/api/notification/find/:id where id is \_id of the notification
+login needed
 
 # GET ALL NOTIFICATION \* ADMIN
 

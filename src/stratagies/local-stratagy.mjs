@@ -30,7 +30,7 @@ passport.deserializeUser(async (obj, done) => {
         "username password",
       );
       if (!findedUser) throw new Error("user not found !");
-      console.log(findedUser, "hhhhhh");
+
       done(null, findedUser);
     } catch (err) {
       console.log("err", err);

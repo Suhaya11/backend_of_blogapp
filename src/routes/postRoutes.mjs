@@ -42,9 +42,9 @@ router.post("/", isUserLoggedIn, checkSchema(postSchema), async (req, res) => {
 // get all posts
 router.get("/", async (req, res) => {
   try {
-    const posts = await Post.find({}).select(
-      "title body poster createdAt likes dislikes commentCount",
-    );
+    const posts = await Post.find({})
+      .select("title body poster createdAt likes dislikes commentCount")
+      .sort({ createdAt: -1 });
     return res.status(200).send(posts);
   } catch (err) {
     return res.send({ err: err.message });
@@ -77,7 +77,7 @@ router.get("/myPosts", isUserLoggedIn, async (req, res) => {
   try {
     const usersPosts = await Post.find({
       poster: req?.session?.passport?.user?.user.username,
-    });
+    }).sort({ createdAt: -1 });
     return res.status(200).send(usersPosts);
   } catch (err) {
     return res.status(500).send({ err: err.message });
