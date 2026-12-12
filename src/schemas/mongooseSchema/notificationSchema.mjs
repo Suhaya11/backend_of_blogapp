@@ -19,6 +19,7 @@ const notificationSchema = new mongoose.Schema(
       default: "single",
     },
     readedList: [{ type: mongoose.Schema.Types.ObjectId }],
+    deletedList: [{ type: mongoose.Schema.Types.ObjectId }],
     readed: { type: Boolean, default: false },
     about: {
       subject: {

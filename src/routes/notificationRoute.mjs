@@ -26,6 +26,8 @@ router.post(
       user,
       recieverType: recieverType || "all",
     };
+    console.log(req.body, "body");
+    console.log(newNotification, "new nofit");
     if (
       newNotification.recieverType == "single" &&
       !mongoose.isValidObjectId(newNotification.user)
@@ -69,18 +71,21 @@ router.get("/", isUserLoggedIn, async (req, res) => {
       user,
     });
     const allNotifications = [...forAllNotifications, ...myNotification];
-    return res.status(200).send(
-      allNotifications
-        .sort((a, b) => {
-          a.createdAt - b.createdAt;
-        })
-        .map((noti) => {
-          if (noti.readedList.includes(user)) {
-            noti.readed = true;
-            return noti;
-          } else return noti;
-        }),
-    );
+    const readeOrUnreaded = allNotifications?.reverse()?.map((noti) => {
+      if (noti?.readedList?.includes(user)) {
+        noti.readed = true;
+        return noti;
+      } else return noti;
+    });
+    console.log(readeOrUnreaded);
+    const deletedOrNotDeleted = readeOrUnreaded.map((noti) => {
+      if (!noti?.deletedList?.includes(user)) {
+        // noti.readed = true;
+        return noti;
+      }
+    });
+    // console.log(deletedOrNotDeleted);
+    return res.status(200).send(deletedOrNotDeleted);
   } catch (err) {
     return res.status(500).send({ err: err.message });
   }
@@ -121,6 +126,31 @@ router.get("/find/:id", isUserLoggedIn, async (req, res) => {
     return res.send(Thenotification);
   } catch (err) {
     res.status(500).send({ err: err.message });
+  }
+});
+
+router.delete("/:id", isUserLoggedIn, async (req, res) => {
+  const {
+    params: { id },
+  } = req;
+  if (!mongoose.isValidObjectId(id))
+    return res.status(400).send({ err: "Invalid Id" });
+  try {
+    const notif = await Notification.findById(id);
+    if (!notif) return res.sendStatus(404);
+    if (notif.recieverType === "single") {
+      const deletedNot = await Notification.findByIdAndDelete(id);
+      if (!deletedNot) return res.sendStatus(404);
+      return res.send(deletedNot);
+    }
+    const updatedNot = await Notification.findByIdAndUpdate(id, {
+      $push: {
+        deletedList: req.session.passport.user.user._id,
+      },
+    });
+    return res.send(updatedNot);
+  } catch (err) {
+    return res.status(500).send({ err: err.message });
   }
 });
 

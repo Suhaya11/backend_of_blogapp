@@ -13,7 +13,8 @@ import reportRouter from "./src/routes/reportRoutes.mjs";
 import adminRoute from "./src/routes/adminRoute.mjs";
 import notificationRoute from "./src/routes/notificationRoute.mjs";
 import { initializeAdmin } from "./src/controllers/initializeAdmin.mjs";
-
+import aboutRoute from "./src/routes/aboutRoutes.mjs";
+import contactRouter from "./src/routes/contactRoute.mjs";
 const PORT = process.env.PORT || 3002;
 
 const app = express();
@@ -76,6 +77,8 @@ app.use("/api/posts", postRouter);
 app.use("/api/post/reaction", reactionRoute);
 app.use("/api/reports", reportRouter);
 app.use("/api/notification", notificationRoute);
+app.use("/api/contact", contactRouter);
+app.use("/api/about", aboutRoute);
 app.get("/", (req, res) => {
   if (!req.session.cookie.path) {
     req.session.visited = true;
@@ -91,11 +94,9 @@ app.get("/i", async (req, res) => {
     return res.status(200).json({ loggedIn: false });
   }
 
-  return res
-    .status(200)
-    .json({
-      loggedIn: true,
-      userType: req.session.passport.user.type,
-      user: req.session.passport.user.user.username,
-    });
+  return res.status(200).json({
+    loggedIn: true,
+    userType: req.session.passport.user.type,
+    user: req.session.passport.user.user.username,
+  });
 });
