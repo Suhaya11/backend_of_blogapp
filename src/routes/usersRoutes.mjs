@@ -39,7 +39,7 @@ router.post("/adduser", checkSchema(AdduserSchema), async (req, res) => {
   } = req;
   const result = validationResult(req);
   if (!result.isEmpty()) {
-    return res.sendStatus(401);
+    return res.send({ err: result.array().at(0).msg });
   }
   const hashedPassword = await bcrypt.hash(password, 12);
 
@@ -53,7 +53,7 @@ router.post("/adduser", checkSchema(AdduserSchema), async (req, res) => {
     return res.status(201).send(savedUser);
   } catch (err) {
     console.log(err);
-    return res.status(401).send({ err: err.errmsg });
+    return res.status(500).send({ err: err.errmsg });
   }
 });
 // retrive single user api with id

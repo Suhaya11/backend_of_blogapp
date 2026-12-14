@@ -42,12 +42,13 @@ app.use(express.json());
 // connect to db
 mongoose
   .connect(process.env.MONGO_URI)
-  .then(initializeAdmin())
+
   .then(() => {
     app.listen(PORT, () => {
       console.log("Listening on port ", PORT);
     });
   })
+  .then(initializeAdmin())
   .catch((err) => {
     console.log(err);
   });
